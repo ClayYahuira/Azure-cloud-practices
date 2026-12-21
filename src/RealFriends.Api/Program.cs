@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RealFriends.Api.Data;
 using RealFriends.Api.Endpoints;
+using Azure.Storage.Queues;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString("sql"));
 });
+
+builder.Services.AddSingleton(new QueueClient(
+    builder.Configuration.GetConnectionString("storage"),
+    "send-code",
+    new QueueClientOptions {MessageEncoding = QueueMessageEncoding.Base64 }));
 
 var app = builder.Build();
 

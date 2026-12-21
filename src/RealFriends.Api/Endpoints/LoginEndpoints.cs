@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using RealFriends.Api.Data;
 using RealFriends.Api.Services;
+using System.Text.Json;
+using Azure.Storage.Queues;
 
 namespace RealFriends.Api.Endpoints;
 
@@ -13,7 +15,7 @@ public static class LoginEndpoints
         app.MapPost("/login/request-code", RequestCode);
     }
 
-    private static async Task<IResult> RequestCode(RequestCodeRequest request, AppDbContext db)
+    private static async Task<IResult> RequestCode(RequestCodeRequest request, AppDbContext db, QueueClient queueClient)
     {
         var email = request.Email.Trim().ToLowerInvariant();
 
@@ -28,6 +30,8 @@ public static class LoginEndpoints
         user.Code = LoginCode.Generate();
         await db.SaveChangesAsync();
 
+        var message = new SendCodeMessage(user.Email, user.Code);
+        await queueClient.SendMessageAsync(JsonSerializer.Serialize(message));
         return Results.Accepted();
     }
 }
