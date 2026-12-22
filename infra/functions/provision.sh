@@ -10,3 +10,6 @@ az functionapp create --name "$FUNC_APP" --resource-group "$RG" --storage-accoun
 
 echo ">> creating queue encounters"
 az storage queue create --name encounters --account-name "$STORAGE" --auth-mode key --output table
+
+echo ">> creating queue send-code"
+az storage queue create --name send-code --account-name "$STORAGE" --auth-mode key --output table

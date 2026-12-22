@@ -11,7 +11,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    options.UseSqlServer(builder.Configuration.GetConnectionString("sql"));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("sql"),
+        sql => sql.EnableRetryOnFailure(maxRetryCount: 10));
 });
 
 builder.Services.AddSingleton(new QueueClient(
