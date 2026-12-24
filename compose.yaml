@@ -8,6 +8,11 @@ services:
       - "127.0.0.1:1433:1433"
     volumes:
       - sql-data:/var/opt/mssql
+    healthcheck:
+      test: [ "CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\"" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     
   azurite:
     image: mcr.microsoft.com/azure-storage/azurite
@@ -29,8 +34,10 @@ services:
     ports:
       - "127.0.0.1:5053:8080"
     depends_on:
-      - sql
-      - azurite
+      sql:
+        condition: service_healthy
+      azurite:
+        condition: service_started
   
   functions:
     build:
