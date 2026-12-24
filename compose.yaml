@@ -1,0 +1,48 @@
+name: realfriends
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    env_file: .env
+    ports:
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - sql-data:/var/opt/mssql
+    
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    command: azurite --skipApiVersionCheck --location /data --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0
+    ports:
+      - "127.0.0.1:10000-10002:10000-10002"
+    volumes:
+      - azurite-data:/data
+  
+  api:
+    build:
+      context: .
+      dockerfile: src/RealFriends.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      APP_VERSION: "1.0"
+      ConnectionStrings__sql: "Server=sql,1433;Database=RealFriends;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__storage: "UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite"
+    ports:
+      - "127.0.0.1:5053:8080"
+    depends_on:
+      - sql
+      - azurite
+  
+  functions:
+    build:
+      context: .
+      dockerfile: src/RealFriends.Functions/Dockerfile
+    platform: linux/amd64
+    environment:
+      AzureWebJobsStorage: "UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite"
+    depends_on:
+      - azurite
+
+volumes:
+  sql-data:
+    name: realfriends-sql-data
+  azurite-data:
